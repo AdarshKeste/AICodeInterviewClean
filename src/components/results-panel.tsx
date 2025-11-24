@@ -15,9 +15,10 @@ interface ResultsPanelProps {
   state: SubmissionState;
   testCases: TestCase[];
   isPending: boolean;
+  maxScore: number;
 }
 
-export default function ResultsPanel({ state, testCases, isPending }: ResultsPanelProps) {
+export default function ResultsPanel({ state, testCases, isPending, maxScore }: ResultsPanelProps) {
     if (isPending) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[200px] space-y-4">
@@ -45,6 +46,14 @@ export default function ResultsPanel({ state, testCases, isPending }: ResultsPan
 
   return (
     <div className="space-y-4">
+        <div className="border rounded-md p-4 bg-muted/30">
+          <p className="text-sm font-semibold text-foreground">
+            Score: {state.score} / {maxScore}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Passed {state.passedTests} of {state.totalTests} test cases
+          </p>
+        </div>
         {state.error && (
             <Alert variant="destructive">
                 <AlertTitle>Error</AlertTitle>

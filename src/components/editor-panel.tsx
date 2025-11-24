@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, RefObject } from "react";
+import { useActionState, RefObject, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import type { Question } from "@/app/lib/questions";
 import { submitCode, SubmissionState } from "@/app/actions";
@@ -33,6 +33,7 @@ interface EditorPanelProps {
   isSubmitted: boolean;
   onQuestionSubmit: () => void;
   formRef: RefObject<HTMLFormElement>;
+  onResultsUpdate: (questionId: string, payload: { code: string; state: SubmissionState }) => void;
 }
 
 const initialState: SubmissionState = {
@@ -40,6 +41,9 @@ const initialState: SubmissionState = {
   aiResponse: null,
   error: null,
   submitted: false,
+  totalTests: 0,
+  passedTests: 0,
+  score: 0,
 };
 
 function ActionButtons({ isSubmitted, onQuestionSubmit }: { isSubmitted: boolean; onQuestionSubmit: () => void; }) {
@@ -103,9 +107,15 @@ function ActionButtons({ isSubmitted, onQuestionSubmit }: { isSubmitted: boolean
   );
 }
 
-export default function EditorPanel({ question, code, onCodeChange, isSubmitted, onQuestionSubmit, formRef }: EditorPanelProps) {
+export default function EditorPanel({ question, code, onCodeChange, isSubmitted, onQuestionSubmit, formRef, onResultsUpdate }: EditorPanelProps) {
   const [state, formAction] = useActionState(submitCode, initialState);
   const { pending } = useFormStatus();
+
+  useEffect(() => {
+    if (state.submitted) {
+      onResultsUpdate(question.id, { code, state });
+    }
+  }, [state, question.id, code, onResultsUpdate]);
 
   return (
     <form action={formAction} className="h-full" ref={formRef}>
@@ -131,7 +141,7 @@ export default function EditorPanel({ question, code, onCodeChange, isSubmitted,
             <Card className="flex-grow flex flex-col">
               <ScrollArea className="flex-grow">
                 <CardContent className="p-4">
-                  <ResultsPanel state={state} testCases={question.testCases} isPending={pending} />
+                  <ResultsPanel state={state} testCases={question.testCases} isPending={pending} maxScore={question.maxScore} />
                 </CardContent>
               </ScrollArea>
               <Separator />

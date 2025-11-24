@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import CodeArena from "@/components/code-arena";
+import CodeArena, { AssessmentSummary } from "@/components/code-arena";
 import { CandidateForm } from "@/components/candidate-form";
 import { Button } from "@/components/ui/button";
 import { Expand, Monitor, MousePointer, Video, ShieldAlert, ShieldOff } from "lucide-react";
@@ -17,6 +17,7 @@ export default function Home() {
   const [assessmentStarted, setAssessmentStarted] = useState(false);
   const [terminated, setTerminated] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [assessmentSummary, setAssessmentSummary] = useState<AssessmentSummary | null>(null);
   const [candidateInfo, setCandidateInfo] = useState<CandidateInfo | null>(null);
   const { sendAnswer: sendEmail } = useEmail();
 
@@ -30,47 +31,65 @@ export default function Home() {
 
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = async (code: string) => {
+  const handleSubmit = async (summary: AssessmentSummary) => {
     if (!candidateInfo) {
       setSubmitError('Candidate information is missing. Please refresh the page and try again.');
       return;
     }
     
     setSubmitError(null);
+    setAssessmentSummary(summary);
+
+    const textReport = [
+      `Candidate: ${candidateInfo.fullName}`,
+      `Email: ${candidateInfo.email}`,
+      ``,
+      `Overall Score: ${summary.totalScore}/${summary.maxScore}`,
+      `Test Cases Passed: ${summary.totalPassed}/${summary.totalTestCases}`,
+      ``,
+      ...summary.questions.map((q, index) => [
+        `Question ${index + 1}: ${q.title}`,
+        `Score: ${q.score}/${q.maxScore}`,
+        `Tests: ${q.passedTests}/${q.totalTests}`,
+        `AI Verdict: ${q.aiCorrectness ? "Pass" : "Review Needed"}`,
+        `AI Notes: ${q.aiReasoning}`,
+        `Code:\n${q.code}`,
+        ``,
+      ].join('\n')),
+    ].join('\n');
+
+    const htmlReport = `
+      <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto;">
+        <h2 style="color: #2563eb;">CodeArena Submission</h2>
+        <p><strong>Candidate:</strong> ${candidateInfo.fullName}</p>
+        <p><strong>Email:</strong> ${candidateInfo.email}</p>
+        <p><strong>Submitted at:</strong> ${new Date().toLocaleString()}</p>
+        <div style="margin: 20px 0; padding: 16px; background: #f8fafc; border-radius: 8px;">
+          <p><strong>Overall Score:</strong> ${summary.totalScore} / ${summary.maxScore}</p>
+          <p><strong>Test Cases Passed:</strong> ${summary.totalPassed} / ${summary.totalTestCases}</p>
+        </div>
+        ${summary.questions.map((q, index) => `
+          <div style="margin-bottom: 24px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+            <h3 style="margin-top: 0; color: #1e3a8a;">Question ${index + 1}: ${q.title}</h3>
+            <p><strong>Score:</strong> ${q.score} / ${q.maxScore}</p>
+            <p><strong>Test Cases:</strong> ${q.passedTests} / ${q.totalTests}</p>
+            <p><strong>AI Verdict:</strong> ${q.aiCorrectness ? "Pass" : "Review Needed"}</p>
+            <p style="white-space: pre-wrap;"><strong>AI Notes:</strong> ${q.aiReasoning}</p>
+            <pre style="background: #111827; color: #f8fafc; padding: 12px; border-radius: 6px; overflow-x: auto;">${q.code
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")}</pre>
+          </div>
+        `).join('')}
+      </div>
+    `;
     
     try {
       // Send email with the submission
       const result = await sendEmail(
         'adarshkeste.yt@gmail.com', // Recipient email address
         `Code Submission from ${candidateInfo.fullName}`,
-        `Candidate: ${candidateInfo.fullName}
-Email: ${candidateInfo.email}
-
-Code Submission:
-${code}`,
-        `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #2563eb;">New Code Submission</h2>
-            <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <p><strong>Candidate:</strong> ${candidateInfo.fullName}</p>
-              <p><strong>Email:</strong> ${candidateInfo.email}</p>
-              <p><strong>Submitted at:</strong> ${new Date().toLocaleString()}</p>
-            </div>
-            <h3 style="color: #1e40af;">Code Submission:</h3>
-            <pre style="
-              background: #f1f5f9; 
-              padding: 15px; 
-              border-radius: 6px; 
-              overflow-x: auto;
-              font-family: 'Courier New', monospace;
-              white-space: pre-wrap;
-              word-wrap: break-word;
-              border-left: 4px solid #3b82f6;
-            ">
-${code}
-            </pre>
-          </div>
-        `
+        textReport,
+        htmlReport
       );
 
       if (result.success) {
@@ -119,9 +138,30 @@ ${code}
       <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground p-8 text-center">
         <ShieldAlert className="w-24 h-24 mb-4 text-primary" />
         <h1 className="text-4xl font-bold mb-2">Assessment Submitted</h1>
-        <p className="text-lg text-muted-foreground max-w-2xl">
-          Thank you for completing the CodeArena assessment. Your submission has been received and is now under review. We will contact you regarding the next steps in the process.
+        <p className="text-lg text-muted-foreground max-w-2xl mb-6">
+          Thank you for completing the CodeArena assessment. Your submission has been received and is now under review.
         </p>
+        {assessmentSummary && (
+          <div className="bg-card border rounded-lg p-6 text-left max-w-2xl w-full shadow-sm">
+            <p className="text-2xl font-semibold mb-2">
+              Final Score: {assessmentSummary.totalScore} / {assessmentSummary.maxScore}
+            </p>
+            <p className="text-muted-foreground mb-4">
+              Test Cases Passed: {assessmentSummary.totalPassed} / {assessmentSummary.totalTestCases}
+            </p>
+            <div className="space-y-3 text-sm text-muted-foreground">
+              {assessmentSummary.questions.map((q, index) => (
+                <div key={q.questionId} className="border rounded-md p-3">
+                  <p className="font-semibold text-foreground">
+                    Question {index + 1}: {q.title}
+                  </p>
+                  <p>Score: {q.score} / {q.maxScore}</p>
+                  <p>Tests: {q.passedTests} / {q.totalTests}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -139,7 +179,7 @@ ${code}
       <div className="min-h-screen bg-gray-100">
         <CodeArena 
           onTerminated={() => setTerminated(true)} 
-          onSubmitted={() => handleSubmit('Code submission completed')} 
+          onSubmitted={handleSubmit} 
         />
       </div>
     );

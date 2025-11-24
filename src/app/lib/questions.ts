@@ -9,6 +9,7 @@ export type Question = {
   description: string;
   starterCode: string;
   testCases: TestCase[];
+  maxScore: number;
 };
 
 export const questions: Question[] = [
@@ -22,7 +23,8 @@ export const questions: Question[] = [
     testCases: Array.from({ length: 1 }, (_, i) => ({
       input: `Rendered Component`,
       expectedOutput: `A card with a bold title and a paragraph of text.`
-    }))
+    })),
+    maxScore: 10,
   },
   {
     id: "q2",
@@ -34,7 +36,8 @@ export const questions: Question[] = [
      testCases: Array.from({ length: 1 }, (_, i) => ({
       input: `Rendered Component`,
       expectedOutput: `A full-width dark header with a logo on the left and three nav links on the right.`
-    }))
+    })),
+    maxScore: 10,
   },
   {
     id: "q3",
@@ -48,7 +51,8 @@ export const questions: Question[] = [
     testCases: Array.from({ length: 10 }, (_, i) => ({
       input: `[Promise.resolve(${i}), Promise.resolve('hello'), Promise.resolve(true)]`,
       expectedOutput: `[${i}, 'hello', true]`
-    }))
+    })),
+    maxScore: 20,
   },
     {
     id: "q4",
@@ -64,7 +68,8 @@ export const questions: Question[] = [
     testCases: Array.from({ length: 10 }, (_, i) => ({
       input: `Call debounced function ${i+1} times in a row.`,
       expectedOutput: `Original function called once after ${i*10+100}ms.`
-    }))
+    })),
+    maxScore: 20,
   },
   {
     id: "q5",
@@ -77,6 +82,7 @@ export const questions: Question[] = [
     testCases: Array.from({ length: 10 }, (_, i) => ({
       input: `{"a": 1, "b": {"c": ${i + 2}, "d": {"e": "test${i}"}}, "f": [1, 2]}`,
       expectedOutput: `{"a": 1, "b.c": ${i + 2}, "b.d.e": "test${i}", "f.0": 1, "f.1": 2}`
-    }))
+    })),
+    maxScore: 40,
   },
 ];

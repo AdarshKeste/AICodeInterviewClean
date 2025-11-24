@@ -20,13 +20,35 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
+import { SubmissionState } from "@/app/actions";
 
-export default function CodeArena({ onTerminated, onSubmitted }: { onTerminated: () => void, onSubmitted: () => void }) {
+export type QuestionSummary = {
+  questionId: string;
+  title: string;
+  code: string;
+  totalTests: number;
+  passedTests: number;
+  score: number;
+  maxScore: number;
+  aiCorrectness: boolean;
+  aiReasoning: string;
+};
+
+export type AssessmentSummary = {
+  questions: QuestionSummary[];
+  totalScore: number;
+  maxScore: number;
+  totalTestCases: number;
+  totalPassed: number;
+};
+
+export default function CodeArena({ onTerminated, onSubmitted }: { onTerminated: () => void, onSubmitted: (summary: AssessmentSummary) => void }) {
   const [activeTab, setActiveTab] = useState(questions[0].id);
   const [codeStates, setCodeStates] = useState<Record<string, string>>(() =>
     questions.reduce((acc, q) => ({ ...acc, [q.id]: q.starterCode }), {})
   );
   const [submittedQuestions, setSubmittedQuestions] = useState<Record<string, boolean>>({});
+  const [questionResults, setQuestionResults] = useState<Record<string, { code: string; state: SubmissionState }>>({});
   const { toast } = useToast();
   
   const formRefs = useRef<Record<string, HTMLFormElement | null>>({});
@@ -41,6 +63,45 @@ export default function CodeArena({ onTerminated, onSubmitted }: { onTerminated:
         title: `Question ${questions.findIndex(q => q.id === questionId) + 1} Submitted`,
         description: "Your code for this question has been locked.",
     })
+  };
+
+  const handleResultsUpdate = useCallback((questionId: string, payload: { code: string; state: SubmissionState }) => {
+    setQuestionResults((prev) => ({ ...prev, [questionId]: payload }));
+  }, []);
+
+  const handleFinalSubmit = () => {
+    const summaries: QuestionSummary[] = questions.map((question) => {
+      const result = questionResults[question.id];
+      const totalTests = result?.state.totalTests ?? question.testCases.length;
+      const passedTests = result?.state.passedTests ?? 0;
+      const score = result?.state.score ?? 0;
+      return {
+        questionId: question.id,
+        title: question.title,
+        code: codeStates[question.id],
+        totalTests,
+        passedTests,
+        score,
+        maxScore: question.maxScore,
+        aiCorrectness: result?.state.aiResponse?.correctness ?? false,
+        aiReasoning: result?.state.aiResponse?.reasoning ?? "No AI assessment captured.",
+      };
+    });
+
+    const totalScore = parseFloat(
+      summaries.reduce((sum, item) => sum + item.score, 0).toFixed(2)
+    );
+    const maxScore = questions.reduce((sum, q) => sum + q.maxScore, 0);
+    const totalTestCases = summaries.reduce((sum, item) => sum + item.totalTests, 0);
+    const totalPassed = summaries.reduce((sum, item) => sum + item.passedTests, 0);
+
+    onSubmitted({
+      questions: summaries,
+      totalScore,
+      maxScore,
+      totalTestCases,
+      totalPassed,
+    });
   };
 
   const currentQuestionIndex = questions.findIndex((q) => q.id === activeTab);
@@ -160,6 +221,7 @@ export default function CodeArena({ onTerminated, onSubmitted }: { onTerminated:
               isSubmitted={!!submittedQuestions[q.id]}
               onQuestionSubmit={() => handleQuestionSubmit(q.id)}
               formRef={(el) => formRefs.current[q.id] = el}
+              onResultsUpdate={handleResultsUpdate}
             />
           </TabsContent>
         ))}
@@ -178,7 +240,7 @@ export default function CodeArena({ onTerminated, onSubmitted }: { onTerminated:
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={onSubmitted}>Yes, Submit Assessment</AlertDialogAction>
+              <AlertDialogAction onClick={handleFinalSubmit}>Yes, Submit Assessment</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

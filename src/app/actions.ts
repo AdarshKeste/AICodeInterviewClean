@@ -23,6 +23,9 @@ export type SubmissionState = {
   } | null;
   error: string | null;
   submitted: boolean;
+  totalTests: number;
+  passedTests: number;
+  score: number;
 };
 
 // This is a mock execution environment. In a real application, this would
@@ -135,6 +138,9 @@ export async function submitCode(
       aiResponse: null,
       error: "Invalid input.",
       submitted: true,
+      totalTests: 0,
+      passedTests: 0,
+      score: 0,
     };
   }
 
@@ -147,6 +153,9 @@ export async function submitCode(
       aiResponse: null,
       error: "Question not found.",
       submitted: true,
+      totalTests: 0,
+      passedTests: 0,
+      score: 0,
     };
   }
   
@@ -164,7 +173,10 @@ export async function submitCode(
   // Simulate AI processing time
   await sleep(1500);
 
-  const allPassed = testResults.every(r => r.passed);
+  const totalTests = testResults.length;
+  const passedTests = testResults.filter((r) => r.passed).length;
+  const score = totalTests === 0 ? 0 : parseFloat(((passedTests / totalTests) * question.maxScore).toFixed(2));
+  const allPassed = passedTests === totalTests;
 
   const mockAiResponse = {
       correctness: allPassed,
@@ -176,6 +188,9 @@ export async function submitCode(
       aiResponse: mockAiResponse,
       error: null,
       submitted: true,
+      totalTests,
+      passedTests,
+      score,
   }
 
   /*
